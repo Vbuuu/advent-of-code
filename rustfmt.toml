@@ -1,0 +1,11 @@
+edition = "2024"
+reorder_imports = true
+reorder_modules = true
+remove_nested_parens = true
+imports_granularity = "Crate"
+group_imports = "One"
+format_strings = false
+normalize_comments = false
+condense_wildcard_suffixes = true
+fn_single_line = true
+match_block_trailing_comma = true

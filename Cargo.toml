@@ -1,0 +1,6 @@
+[package]
+name = "advent-of-code"
+edition = "2024"
+
+[workspace]
+members = ["days/*"]

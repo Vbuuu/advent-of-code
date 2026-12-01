@@ -1,0 +1,10 @@
+[global]
+excludes = [ "result/**", "target/**", "template/**" ]
+
+[formatter.nix]
+command = "nixfmt"
+includes = [ "*.nix" ]
+
+[formatter.rust]
+command = "rustfmt"
+includes = [ "*.rs" ]
