@@ -18,7 +18,6 @@
     flake-utils.lib.eachDefaultSystem (
       system:
       let
-        manifest = pkgs.lib.importTOML ./Cargo.toml;
         overlays = [ (import rust-overlay) ];
         pkgs = import nixpkgs {
           localSystem = system;
@@ -34,13 +33,17 @@
       in
       {
         devShells.default = pkgs.mkShell {
-          name = manifest.package.name;
+          name = "advent-of-code";
 
           inherit nativeBuildInputs buildInputs;
 
           packages = with pkgs; [
             treefmt
             nixfmt
+
+            (writeShellScriptBin "open-rustdoc" ''
+              xdg-open ${rustToolchain}/share/doc/rust/html/index.html
+            '')
           ];
         };
       }

@@ -1,6 +1,4 @@
-[package]
-name = "advent-of-code"
-edition = "2024"
-
 [workspace]
+resolver = "3"
 members = ["days/*"]
+default-members = ["days/*"]
