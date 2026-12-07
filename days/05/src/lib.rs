@@ -1,4 +1,4 @@
-use std::{collections::HashSet, fs, isize, str::FromStr};
+use std::{collections::HashSet, fs, str::FromStr};
 
 #[derive(Debug, Clone, Copy)]
 enum Button {
@@ -115,26 +115,26 @@ impl FromStr for Button {
             _ if s.len() == 1
                 && let Ok(number) = s.parse::<isize>() =>
             {
-                Ok(Button::Append(number))
+                Ok(Self::Append(number))
             },
             _ if s.len() == 2
                 && let Some(rest) = s.strip_prefix('*')
                 && let Some(digit) = rest.chars().next().and_then(|c| c.to_digit(10)) =>
             {
-                Ok(Button::Multiply(digit as isize))
+                Ok(Self::Multiply(digit as isize))
             },
             _ if s.len() == 2
                 && let Some(rest) = s.strip_prefix('/')
                 && let Some(digit) = rest.chars().next().and_then(|c| c.to_digit(10)) =>
             {
-                Ok(Button::Divide(digit as isize))
+                Ok(Self::Divide(digit as isize))
             },
             _ if s.len() == 4
                 && let Some((left, right)) = s.split_once("->")
                 && let Ok(instance) = left.parse::<isize>()
                 && let Ok(with) = right.parse::<isize>() =>
             {
-                Ok(Button::Replace { instance, with })
+                Ok(Self::Replace { instance, with })
             },
             _ => Err(format!("Invalid input. '{s}' is not a valid instruction")),
         }

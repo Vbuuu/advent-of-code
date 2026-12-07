@@ -56,9 +56,7 @@ fn corners(graph: &Graph) -> Vec<usize> {
         .filter_map(|(point, conn)| (conn.len() == 2).then_some(*point))
         .collect::<Vec<_>>();
 
-    if corners.len() != 4 {
-        panic!("HUH?! keine vier ecken gefunden");
-    }
+    assert!(corners.len() == 4, "HUH?! keine vier ecken gefunden");
 
     corners
 }
