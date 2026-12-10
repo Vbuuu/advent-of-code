@@ -276,7 +276,43 @@ fn find_maybe(matrix: &[Vec<PossibleTile>]) -> Option<((usize, usize), Direction
     })
 }
 
-fn verify(matrix: &[Vec<PossibleTile>], original: &[Vec<Tile>]) -> bool {
+fn walk_loop(
+    matrix: &[Vec<PossibleTile>],
+    start: (usize, usize),
+    seen: &mut HashSet<(usize, usize)>,
+) -> Option<usize> {
+    let tile = &matrix[start.0][start.1];
+    if tile.musts().count() != 2 {
+        return None;
+    }
+
+    let mut pos = start;
+    let mut direction = tile.musts().next()?;
+    let mut length = 0;
+
+    loop {
+        seen.insert(pos);
+        let next = neighbour(direction, pos)?;
+        length += 1;
+
+        if next == start {
+            return Some(length);
+        }
+        if seen.contains(&next) {
+            return None;
+        }
+
+        let next_tile = &matrix[next.0][next.1];
+        if next_tile.musts().count() != 2 {
+            return None;
+        }
+
+        direction = next_tile.musts().find(|d| d.opposite() != direction)?;
+        pos = next;
+    }
+}
+
+fn verify(matrix: &[Vec<PossibleTile>], original: &[Vec<Tile>], total_tiles: usize) -> bool {
     let Some(start) = original.iter().enumerate().find_map(|(y, row)| {
         row.iter()
             .enumerate()
@@ -285,47 +321,7 @@ fn verify(matrix: &[Vec<PossibleTile>], original: &[Vec<Tile>]) -> bool {
         return false;
     };
 
-    let mut pos = start;
-    let Some(mut prev_direction) = DIRECTIONS
-        .into_iter()
-        .find(|direction| matrix[start.0][start.1].get(*direction) == &Edge::Must)
-    else {
-        return false;
-    };
-
-    let total_tiles = original
-        .iter()
-        .map(|row| {
-            row.iter()
-                .filter(|tile| tile != &&Tile::Obstruction)
-                .count()
-        })
-        .sum::<usize>();
-
-    let mut steps = 0;
-    loop {
-        if steps > total_tiles {
-            return false;
-        }
-
-        pos = neighbour(prev_direction, pos).unwrap();
-
-        steps += 1;
-
-        if pos == start {
-            return steps == total_tiles;
-        }
-
-        let Some(new_dir) = DIRECTIONS
-            .into_iter()
-            .filter(|direction| matrix[pos.0][pos.1].get(*direction) == &Edge::Must)
-            .find(|direction| direction.opposite() != prev_direction)
-        else {
-            return false;
-        };
-
-        prev_direction = new_dir;
-    }
+    walk_loop(matrix, start, &mut HashSet::new()) == Some(total_tiles)
 }
 
 fn search(
@@ -334,7 +330,7 @@ fn search(
     total_tiles: usize,
 ) -> Option<Vec<Vec<PossibleTile>>> {
     let Some((pos, direction)) = find_maybe(&matrix) else {
-        return verify(&matrix, original).then_some(matrix);
+        return verify(&matrix, original, total_tiles).then_some(matrix);
     };
 
     for guess in [Edge::Must, Edge::No] {
@@ -377,40 +373,7 @@ fn has_small_loop(
             continue;
         }
 
-        let tile = &matrix[start.0][start.1];
-        if tile.musts().count() != 2 {
-            continue;
-        }
-
-        let mut pos = start;
-        let mut direction = tile.musts().next().unwrap();
-        let mut length = 0;
-
-        let closed = loop {
-            seen.insert(pos);
-            let next = neighbour(direction, pos).unwrap();
-            length += 1;
-
-            if next == start {
-                break true;
-            }
-            if seen.contains(&next) {
-                break false;
-            }
-
-            let next_tile = &matrix[next.0][next.1];
-            if next_tile.musts().count() != 2 {
-                break false;
-            }
-
-            direction = next_tile
-                .musts()
-                .find(|d| d.opposite() != direction)
-                .unwrap();
-            pos = next;
-        };
-
-        if closed && length < total_tiles {
+        if walk_loop(matrix, start, &mut seen).is_some_and(|length| length < total_tiles) {
             return true;
         }
     }
@@ -432,8 +395,14 @@ pub fn part2() -> String {
         .filter(|tile| **tile != Tile::Obstruction)
         .count();
 
-    let possible_tile_matrix =
-        search(build_possible(&matrix).unwrap(), &matrix, total_tiles).unwrap();
+    // erst alle Felder einmal ableiten
+    let mut possible_tile_matrix = build_possible(&matrix).unwrap();
+    let all = (0..matrix.len())
+        .flat_map(|y| (0..matrix[y].len()).map(move |x| (y, x)))
+        .collect();
+    propagate(&matrix, &mut possible_tile_matrix, all).unwrap();
+
+    let possible_tile_matrix = search(possible_tile_matrix, &matrix, total_tiles).unwrap();
 
     // possible tiles zurück in tiles
     for (y, row) in possible_tile_matrix.iter().enumerate() {
